@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課後活動查詢系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .filter-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .filter-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .filter-group select:hover {
+            border-color: #667eea;
+        }
+
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            min-height: 200px;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .result-header h2 {
+            color: #333;
+            font-size: 1.8em;
+            margin-right: 15px;
+        }
+
+        .student-info {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 1.1em;
+            margin-left: 15px;
+        }
+
+        .activity-list {
+            list-style: none;
+        }
+
+        .activity-item {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .activity-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .activity-text {
+            white-space: pre-line;
+            line-height: 1.8;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .no-result {
+            text-align: center;
+            color: #999;
+            font-size: 1.3em;
+            padding: 40px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.2em;
+            padding: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .filter-section {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>課後活動查詢系統</h1>
+            <p>快速查詢學生課後活動安排</p>
+        </div>
+        <div class="content">
+            <div class="filter-section">
+                <div class="filter-group">
+                    <label for="weekday">星期幾</label>
+                    <select id="weekday">
+                        <option value="">請選擇星期幾</option>
+                        <option value="星期一">星期一</option>
+                        <option value="星期二">星期二</option>
+                        <option value="星期三">星期三</option>
+                        <option value="星期四">星期四</option>
+                        <option value="星期五">星期五</option>
+                        <option value="星期六">星期六</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="class">班別</label>
+                    <select id="class">
+                        <option value="">請選擇班別</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="student">學號</label>
+                    <select id="student">
+                        <option value="">請選擇學號</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="no-result">請選擇查詢條件</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        // 使用已載入的資料
+        let allStudents = STUDENT_DATA || [];
+        
+        // 頁面載入完成後初始化系統
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeSystem);
+        } else {
+            initializeSystem();
+        }
+
+        function initializeSystem() {
+            // 取得所有班別並加入下拉選單
+            const classes = [...new Set(allStudents.map(s => s.班別))].sort();
+            const classSelect = document.getElementById('class');
+            classes.forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls;
+                option.textContent = cls;
+                classSelect.appendChild(option);
+            });
+
+            // 監聽班別變更
+            classSelect.addEventListener('change', function() {
+                updateStudentList();
+                displayResult();
+            });
+
+            // 監聽學號變更
+            document.getElementById('student').addEventListener('change', displayResult);
+            
+            // 監聽星期變更
+            document.getElementById('weekday').addEventListener('change', displayResult);
+        }
+
+        function updateStudentList() {
+            const classSelect = document.getElementById('class');
+            const studentSelect = document.getElementById('student');
+            const selectedClass = classSelect.value;
+
+            // 清空學號選單
+            studentSelect.innerHTML = '<option value="">請選擇學號</option>';
+
+            if (!selectedClass) return;
+
+            // 取得該班的所有學生
+            const students = allStudents.filter(s => s.班別 === selectedClass);
+            
+            students.forEach(s => {
+                const option = document.createElement('option');
+                option.value = s.座號;
+                option.textContent = `${s.座號} - ${s.學生姓名}`;
+                studentSelect.appendChild(option);
+            });
+        }
+
+        function displayResult() {
+            const weekday = document.getElementById('weekday').value;
+            const classValue = document.getElementById('class').value;
+            const studentValue = document.getElementById('student').value;
+            const resultSection = document.getElementById('resultSection');
+
+            // 檢查是否有選擇所有必要的條件
+            if (!weekday || !classValue || !studentValue) {
+                resultSection.innerHTML = '<div class="no-result">請選擇所有查詢條件</div>';
+                return;
+            }
+
+            // 找到符合條件的學生
+            const student = allStudents.find(s => 
+                s.班別 === classValue && s.座號.toString() === studentValue
+            );
+
+            if (!student) {
+                resultSection.innerHTML = '<div class="no-result">找不到該學生資料</div>';
+                return;
+            }
+
+            // 取得該天的活動
+            const activity = student[weekday];
+
+            // 顯示結果
+            let html = `
+                <div class="result-header">
+                    <h2>課後活動</h2>
+                    <span class="student-info">${student.班別} - ${student.學生姓名}</span>
+                </div>
+            `;
+
+            if (activity && activity !== 'NaN' && activity.trim() !== '') {
+                html += `
+                    <ul class="activity-list">
+                        <li class="activity-item">
+                            <div class="activity-text">${activity}</div>
+                        </li>
+                    </ul>
+                `;
+            } else {
+                html += '<div class="no-result">該天沒有課後活動</div>';
+            }
+
+            resultSection.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
+

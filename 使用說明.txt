@@ -1,0 +1,57 @@
+課後活動查詢系統 - 使用說明
+==================================
+
+檔案說明：
+----------
+1. 課後活動查詢系統.html - 主要的查詢介面
+2. data.js - 學生課後活動資料（JavaScript 格式，從 Excel 轉換而來）
+3. 課後活動學生名單.xlsx - 原始資料檔
+
+使用方式：
+----------
+1. 用瀏覽器開啟「課後活動查詢系統.html」
+2. 在介面上依序選擇：
+   - 星期幾：選擇要查詢的日期（星期一至星期六）
+   - 班別：選擇學生所屬班別（如 1A、1B 等）
+   - 學號：選擇學生的座號（選單會同時顯示姓名）
+3. 系統會自動顯示該學生在該天的課後活動安排
+
+功能特色：
+----------
+- 美觀的現代化介面設計
+- 直覺的操作流程
+- 即時顯示學生姓名
+- 清楚顯示課後活動內容
+- 支援手機和平板瀏覽
+
+技術說明：
+----------
+- 使用純 HTML、CSS 和 JavaScript
+- 資料以 JavaScript 變數內嵌載入
+- 不需要網路連線即可使用
+- 所有資料都在本地端處理
+- 不需要額外的伺服器或檔案系統權限
+
+更新資料：
+----------
+如果需要更新學生資料：
+1. 修改「課後活動學生名單.xlsx」
+2. 使用 Python 執行以下程式碼重新產生 data.js：
+   
+   import pandas as pd
+   import json
+   
+   df = pd.read_excel('課後活動學生名單.xlsx')
+   df.columns = ['班別', '座號', '學生姓名', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+   
+   records = []
+   for _, row in df.iterrows():
+       record = {}
+       for col in df.columns:
+           record[col] = row[col] if pd.notna(row[col]) else None
+       records.append(record)
+   
+   data_str = json.dumps(records, ensure_ascii=False, indent=2)
+   with open('data.js', 'w', encoding='utf-8') as f:
+       f.write(f'const STUDENT_DATA = {data_str};')
+
